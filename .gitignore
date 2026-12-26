@@ -1,0 +1,41 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Local settings, transcripts and scanner reports
+.DS_Store
+.idea/
+.vscode/
+.claude/settings.local.json
+.env
+.env.*
+!.env.example
+*.log
+*.jsonl
+*.sarif
+gitleaks*.json
+audit-report*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.p8
+*.keychain-db
+*.mobileprovision
+*.bundle
+
+# Local release samples and packages
+*.app/
+*.dSYM/
+*.dmg
+*.pkg
+*.zip
+*.tar.gz

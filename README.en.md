@@ -1,0 +1,82 @@
+# Before Release
+
+[简体中文](README.md)
+
+**Check the repository before opening it. Check the package before shipping it.** A reusable, read-only Codex skill.
+
+Invoke `$before-release` and specify what you intend to share.
+
+| Ask | Review |
+| --- | --- |
+| Can I make this repository public? | History, credentials, AI work logs, licensing, docs and tests |
+| Is my GitHub release ready? | Tags, versions, assets, checksums, push protection and open alerts |
+| Does this DMG expose my information? | Shipped files, local paths, signing, notarization and update metadata |
+
+The script scans locally. The assistant reviews context and distribution evidence, and marks inaccessible remote settings as unverified. The audit never creates tags, pushes code or publishes releases.
+
+## Install, update and uninstall
+
+Use Python 3.9+ and Git for repository checks. DMG mounting requires macOS. The scanner uses only the standard library. From the checkout root, install without overwriting an existing copy.
+
+```sh
+skills_dir="${CODEX_HOME:-$HOME/.codex}/skills"
+mkdir -p "$skills_dir"
+test ! -e "$skills_dir/before-release" && cp -R skills/before-release "$skills_dir/"
+```
+
+In a new Codex session, try `$before-release Review this repository before I make it public.`
+
+To **uninstall**, move the installed copy into a temporary backup directory. The command prints its location. Save any personal changes separately. To **update**, uninstall first and repeat the install step from the new checkout.
+
+```sh
+installed="${CODEX_HOME:-$HOME/.codex}/skills/before-release"
+backup=$(mktemp -d) && mv "$installed" "$backup/" && echo "$backup"
+```
+
+## Standalone use
+
+```sh
+audit=skills/before-release/scripts/audit.py
+python3 -I "$audit" --repo .
+python3 -I "$audit" --artifact /path/to/Product.app
+python3 -I "$audit" --artifact /path/to/Product.zip
+python3 -I "$audit" --artifact /path/to/Product.dmg --mount-dmg
+```
+
+The JSON summary reports pattern occurrences in `summary.matches` and automatic coverage gaps in `summary.gaps`. Repeated versions count separately. Matches are redacted and filenames hashed by default. Only use `--show-paths` in a trusted local context.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | No built-in hits. Verify publication scope separately. |
+| 1 | Findings need triage. |
+| 2 | Incomplete checks, possibly alongside findings. |
+
+## Redacted example
+
+A fictional assistant report follows.
+
+> **Decision** — Hold publication.
+>
+> **Coverage** — 12 commits and one ZIP. Gitleaks ran.
+>
+> **Finding** — A deleted archive contains a personal email. Confirm consent and review the affected history.
+>
+> **Gap** — One screenshot still needs visual review for private messages.
+
+## Who checks what
+
+| Reviewer | Scope |
+| --- | --- |
+| Local scanner | Git objects, staged and working files, common paths and secrets, ZIPs and trusted single-volume DMGs. Reports whether key project files are indexed. |
+| Assistant and maintainer | Context, screenshots, private business information, licensing, documentation and actual distribution inventory. |
+| Independent tools | Gitleaks supplements credential detection. GitHub settings, Apple signatures and notarization require separate checks. |
+
+The script does not upload content. Assistants may receive tool output. Keep raw reports private. External checks are outside the automatic gap count. See [limits](skills/before-release/references/coverage.md), [repository review](skills/before-release/references/repository.md) and [macOS checks](skills/before-release/references/macos.md).
+
+## Contributing
+
+Run `python3 -I tests/test_audit.py`. Include a minimal synthetic regression test, environment and results with fixes. Follow the [security guide](SECURITY.md) for private reports. Distributed under the [MIT license](LICENSE).
+
+## References
+
+[open-sourcing](https://github.com/trailofbits/skills/tree/main/plugins/open-sourcing) · [pii-check](https://github.com/clewisdev/skills/tree/main/pii-check) · [secret-scanning](https://skills.sh/github/awesome-copilot/secret-scanning) · [github-release](https://github.com/jezweb/claude-skills/tree/main/plugins/dev-tools/skills/github-release) · [macos-release](https://github.com/fayazara/macos-app-skills/tree/main/release)
