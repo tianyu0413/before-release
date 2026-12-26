@@ -28,6 +28,17 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Run synthetic regression tests
-        run: python -I tests/test_audit.py
+        run: python -I -B -m unittest discover -s tests
       - name: Check the distributable skill
         run: python -I skills/before-release/scripts/audit.py --artifact skills/before-release
+      - name: Check indexed project evidence and attribution
+        run: |
+          cmp NOTICE.md skills/before-release/NOTICE.md
+          python -I skills/before-release/scripts/readiness.py --repo . > "$RUNNER_TEMP/readiness.json"
+          python -I - "$RUNNER_TEMP/readiness.json" <<'PYTHON'
+          import json, sys
+          with open(sys.argv[1]) as report:
+              data = json.load(report)
+          if data["index"]["broken_links"] or data["indicators"]["license"] != "indexed":
+              sys.exit("Check local documentation links and license")
+          PYTHON

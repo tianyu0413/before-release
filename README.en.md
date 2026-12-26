@@ -14,6 +14,8 @@ Invoke `$before-release` and specify what you intend to share.
 
 The script scans locally. The assistant reviews context and distribution evidence, and marks inaccessible remote settings as unverified. The audit never creates tags, pushes code or publishes releases.
 
+Adapted from [open-sourcing 0.1.2](NOTICE.md) by Evan Sultanik and Trail of Bits under [CC BY-SA 4.0](LICENSE). This edition adds artifact privacy checks and removes automatic organization selection.
+
 ## Install, update and uninstall
 
 Use Python 3.9+ and Git for repository checks. DMG mounting requires macOS. The scanner uses only the standard library. From the checkout root, install without overwriting an existing copy.
@@ -38,10 +40,19 @@ backup=$(mktemp -d) && mv "$installed" "$backup/" && echo "$backup"
 ```sh
 audit=skills/before-release/scripts/audit.py
 python3 -I "$audit" --repo .
+python3 -I skills/before-release/scripts/readiness.py --repo .
 python3 -I "$audit" --artifact /path/to/Product.app
 python3 -I "$audit" --artifact /path/to/Product.zip
 python3 -I "$audit" --artifact /path/to/Product.dmg --mount-dmg
 ```
+
+### Reading the results
+
+- **Privacy** — `audit.py` covers Git history, staged content, unignored working files or a specified artifact. Optionally pass `--gitleaks /absolute/path/to/gitleaks` with a trusted external Gitleaks v8 binary for repository scans. Only the outcome is reported. No automatic installation.
+- **Readiness** — `readiness.py` checks README, license, contribution policy, security, conduct, ignore rules, editor settings, CI, dependency updates, tests and SemVer tags. It distinguishes indexed and untracked files. Changelog, version, simple local links and clutter receive separate checks. Missing optional indicators are informational. Exit 2 means incomplete.
+- **On demand** — Python, JavaScript / TypeScript, Go, Rust, C/C++, Ruby and Swift. Skip repository readiness for artifact-only requests.
+
+The following exit codes apply to `audit.py`.
 
 The JSON summary reports pattern occurrences in `summary.matches` and automatic coverage gaps in `summary.gaps`. Repeated versions count separately. Matches are redacted and filenames hashed by default. Only use `--show-paths` in a trusted local context.
 
@@ -71,11 +82,13 @@ A fictional assistant report follows.
 | Assistant and maintainer | Context, screenshots, private business information, licensing, documentation and actual distribution inventory. |
 | Independent tools | Gitleaks supplements credential detection. GitHub settings, Apple signatures and notarization require separate checks. |
 
-The script does not upload content. Assistants may receive tool output. Keep raw reports private. External checks are outside the automatic gap count. See [limits](skills/before-release/references/coverage.md), [repository review](skills/before-release/references/repository.md) and [macOS checks](skills/before-release/references/macos.md).
+The script does not upload content. Assistants may receive tool output. Keep raw reports private. Report external checks not requested from the script separately. See [limits](skills/before-release/references/coverage.md), [repository review](skills/before-release/references/repository.md) and [macOS checks](skills/before-release/references/macos.md).
 
 ## Contributing
 
-Run `python3 -I tests/test_audit.py`. Include a minimal synthetic regression test, environment and results with fixes. Follow the [security guide](SECURITY.md) for private reports. Distributed under the [MIT license](LICENSE).
+Run `python3 -I -B -m unittest discover -s tests`. Include a minimal synthetic regression test, environment and results with fixes. Follow the [security guide](SECURITY.md) for private reports. Distributed under [CC BY-SA 4.0](LICENSE).
+
+[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Upstream and changes](NOTICE.md)
 
 ## References
 

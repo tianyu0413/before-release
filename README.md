@@ -14,6 +14,8 @@
 
 脚本负责本地扫描，助手根据任务复核上下文和发布证据。访问不到的远端设置会列为未验证。检查不会自动创建标签、推送代码或发布应用。
 
+改编自 Evan Sultanik 和 Trail of Bits 的 [open-sourcing 0.1.2](NOTICE.md)。本项目采用 [CC BY-SA 4.0](LICENSE)，保留上游的开源检查流程，增加安装包隐私扫描，移除自动组织识别。
+
 ## 安装、更新与卸载
 
 需要 Python 3.9+。检查仓库还需要 Git，挂载 DMG 需要 macOS。内置扫描器只用 Python 标准库。从源码根目录执行以下命令，已有安装不会被覆盖。
@@ -38,10 +40,19 @@ backup=$(mktemp -d) && mv "$installed" "$backup/" && echo "$backup"
 ```sh
 audit=skills/before-release/scripts/audit.py
 python3 -I "$audit" --repo .
+python3 -I skills/before-release/scripts/readiness.py --repo .
 python3 -I "$audit" --artifact /path/to/Product.app
 python3 -I "$audit" --artifact /path/to/Product.zip
 python3 -I "$audit" --artifact /path/to/Product.dmg --mount-dmg
 ```
+
+### 看懂检查结果
+
+- **隐私**　`audit.py` 检查 Git 历史、暂存区、未忽略的工作文件或指定附件。可选加上 `--gitleaks /absolute/path/to/gitleaks`，只使用仓库外可信的 Gitleaks v8。不会自动安装，报告仅记录是否运行和是否告警。
+- **开源准备**　`readiness.py` 检查 README、许可、贡献、安全政策、行为准则、忽略规则、编辑器配置、CI、依赖更新、测试和版本标签。另查更新日志、版本、本地链接和多余产物。区分 Git 索引与未跟踪文件，报告的内容以索引为准。缺少可选项不会阻断发布，退出码 2 表示检查不完整。
+- **按需检查**　支持 Python、JavaScript / TypeScript、Go、Rust、C/C++、Ruby、Swift。只审查安装包时可跳过仓库规范。
+
+以下退出码适用于 `audit.py`。
 
 JSON 中的 `summary.matches` 是规则命中次数，`summary.gaps` 是自动检查缺口数。同一内容在历史和工作区中可能重复命中。默认不输出匹配原文，文件名以摘要代替。仅在本地确认文件名安全后使用 `--show-paths`。
 
@@ -71,11 +82,13 @@ JSON 中的 `summary.matches` 是规则命中次数，`summary.gaps` 是自动�
 | 助手和维护者 | 结合上下文判断命中项，复核截图、私人业务信息、许可证、文档和实际分发清单。 |
 | 独立工具 | Gitleaks 补充凭据检测。GitHub 设置、Apple 签名和公证需要单独核验。 |
 
-脚本不主动上传内容。助手可能接收对话和工具输出，切勿分享未脱敏报告。遗漏的外部检查须单独列出，不计入脚本的缺口数。详见[能力边界](skills/before-release/references/coverage.md)、[开源清单](skills/before-release/references/repository.md)和 [macOS 核验](skills/before-release/references/macos.md)。
+脚本不主动上传内容。助手可能接收对话和工具输出，切勿分享未脱敏报告。未请求的外部检查须单独列出。详见[能力边界](skills/before-release/references/coverage.md)、[开源清单](skills/before-release/references/repository.md)和 [macOS 核验](skills/before-release/references/macos.md)。
 
 ## 开发与反馈
 
-运行 `python3 -I tests/test_audit.py`。提交修复时请附上虚构数据构造的最小回归测试，说明测试环境与结果。敏感问题请按[安全反馈指南](SECURITY.md)私下报告。项目采用 [MIT 许可证](LICENSE)。
+运行 `python3 -I -B -m unittest discover -s tests`。提交修复时请附上虚构数据构造的最小回归测试，说明测试环境与结果。敏感问题请按[安全反馈指南](SECURITY.md)私下报告。项目采用 [CC BY-SA 4.0](LICENSE)。
+
+[贡献指南](CONTRIBUTING.md) · [更新日志](CHANGELOG.md) · [上游与改动](NOTICE.md)
 
 ## 设计参考
 

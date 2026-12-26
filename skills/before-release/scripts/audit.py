@@ -28,12 +28,15 @@ PATTERNS = {
 RULES = {k: re.compile(v) for k, v in PATTERNS.items()}
 ALIAS = re.compile(rb"(?i)(?:[a-z0-9_.+-]+@users\.noreply\.github\.com|noreply@github\.com)")
 RISKY = re.compile(
-    r"(?i)^(?:\.env(?:\..*)?|\.netrc|\.npmrc|id_(?:rsa|ed25519)|credentials|"
+    r"(?i)^(?:\.env(?:\..*)?|\.netrc|\.npmrc|id_(?:rsa|dsa|ecdsa|ed25519)(?:\..*)?|credentials|"
+    r".*credentials.*\.(?:json|xml|ya?ml)|.*\.keystore|"
     r"settings\.local\.json|(?:handoff|session|session-notes)\.md|\.DS_Store|.*\.(?:p12|pfx|p8|pem|key|"
     r"mobileprovision|provisionprofile|keychain-db|jsonl|log|bundle|dSYM|xcuserstate))$")
 ZIP_EXT = (".zip", ".ipa", ".jar", ".apk")
 ZIP_MAGIC = (b"PK\x03\x04", b"PK\x05\x06")
 MAX_ZIP_DEPTH = 2
+CONTEXT = {".claude", ".codex", ".cursor", ".gemini", "agents.md", "claude.md",
+           "gemini.md", "planning", ".cursorrules", "memory.md"}
 ARCHIVES = (".gz", ".tar", ".xz", ".tgz", ".bz2", ".7z", ".rar", ".pkg", ".zst")
 IMAGES = (".png", ".jpeg", ".jpg", ".webp", ".heic", ".pdf", ".mov", ".mp4")
 
@@ -53,13 +56,15 @@ class Audit:
             self.samples.append(dict(rule=rule, location=where, matches=count))
 
     def label(self, scope, name):
-        if self.show:
+        if self.show and not any(self.matches(os.fsencode(name)).values()):
             return scope + "/" + name
         return scope + "#" + hashlib.sha256(os.fsencode(name)).hexdigest()[:12]
 
     def name(self, name, loc):
         self.content(os.fsencode(name), loc)
         for part in re.split(r"[/\\]", name):
+            if part.lower() in CONTEXT:
+                self.stats["agent-context-hints"] += 1
             if part != ".env.example" and RISKY.fullmatch(part):
                 self.report("sensitive-filename", loc)
                 break
@@ -309,6 +314,8 @@ class Audit:
                 scope = "untracked" if raw in others else "worktree"
                 loc = self.label(scope, name)
                 path = root / name
+                if raw in others and any(part.lower() in CONTEXT for part in Path(name).parts[:-1]):
+                    self.stats["agent-context-hints"] += 1
                 if path.parent.resolve() != path.parent or path.is_symlink():
                     self.report("incomplete:worktree-link", loc)
                 elif path.is_file():
@@ -317,8 +324,31 @@ class Audit:
                     self.stats["absent-from-worktree"] += 1
                 else:
                     self.report("incomplete:worktree-entry", loc)
-        except (OSError, ValueError, subprocess.SubprocessError):
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
             self.report("incomplete:git", "git")
+
+    def gitleaks(self, executable, root):
+        # No PATH lookup, no target-supplied binary, no scanner output in reports.
+        try:
+            tool = executable.resolve(strict=True)
+            if not executable.is_absolute() or tool.is_relative_to(root) or not tool.is_file():
+                raise ValueError()
+            env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "GITLEAKS_"))}
+            env.update(GIT_TERMINAL_PROMPT="0", GIT_ALLOW_PROTOCOL="", GIT_NO_LAZY_FETCH="1",
+                       GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1")
+            with tempfile.TemporaryDirectory(prefix="before-release-") as neutral:
+                status = subprocess.run(
+                    [str(tool), "git", "--no-banner", "--redact", "--exit-code", "42",
+                     "--log-level", "error", "--log-opts=--all", str(root)],
+                    cwd=neutral, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL, timeout=120).returncode
+            if status not in (0, 42):
+                raise ValueError()
+            self.stats["gitleaks-runs"] += 1
+            if status == 42:
+                self.report("gitleaks-alert", "git")
+        except (ValueError, OSError, RuntimeError, subprocess.SubprocessError):
+            self.report("incomplete:gitleaks", "git")
 
     def result(self):
         gaps = sum(v for k, v in self.counts.items() if k.startswith("incomplete:"))
@@ -335,14 +365,20 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--repo", type=Path, help="Git checkout root")
     p.add_argument("--artifact", type=Path, action="append", default=[], help="exact file or directory, repeatable")
+    p.add_argument("--gitleaks", type=Path, help="absolute path to a trusted Gitleaks v8 binary outside the target")
     p.add_argument("--mount-dmg", action="store_true", help="temporarily mount selected local DMGs read-only on macOS")
     p.add_argument("--show-paths", action="store_true", help="include relative names in local output (may be private)")
     args = p.parse_args()
     if not args.repo and not args.artifact:
         p.error("select --repo or --artifact")
+    if args.gitleaks and not args.repo:
+        p.error("--gitleaks requires --repo")
     audit = Audit(args.show_paths)
     if args.repo:
-        audit.repo(args.repo.resolve())
+        root = args.repo.resolve()
+        audit.repo(root)
+        if args.gitleaks and not any(k.startswith("incomplete:git") or k == "incomplete:use-repo-root" for k in audit.counts):
+            audit.gitleaks(args.gitleaks, root)
     for i, path in enumerate(args.artifact):
         audit.files(path, "artifact-" + str(i + 1), args.mount_dmg)
     result = audit.result()
