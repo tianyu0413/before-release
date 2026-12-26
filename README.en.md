@@ -18,12 +18,18 @@ Adapted from [open-sourcing 0.1.2](NOTICE.md) by Evan Sultanik and Trail of Bits
 
 ## Install, update and uninstall
 
-Use Python 3.9+ and Git for repository checks. DMG mounting requires macOS. The scanner uses only the standard library. From the checkout root, install without overwriting an existing copy.
+The helpers use the Python 3.9+ standard library. Repository checks also require Git. Mounting a DMG requires macOS.
+
+Extract the source archive or clone the repository. From the root containing `skills/`, install into the [Codex user directory](https://developers.openai.com/codex/skills/) at `~/.agents/skills`. If you already use `$CODEX_HOME/skills` (typically `~/.codex/skills`), keep that copy or remove it before migrating to avoid duplicate installs.
 
 ```sh
-skills_dir="${CODEX_HOME:-$HOME/.codex}/skills"
-mkdir -p "$skills_dir"
-test ! -e "$skills_dir/before-release" && cp -R skills/before-release "$skills_dir/"
+skills_dir="$HOME/.agents/skills"
+legacy="${CODEX_HOME:-$HOME/.codex}/skills"
+if [ -e "$legacy/before-release" ] || [ -e "$skills_dir/before-release" ]; then
+  echo "Before Release is already installed."
+else
+  mkdir -p "$skills_dir" && cp -R skills/before-release "$skills_dir/"
+fi
 ```
 
 In a new Codex session, try `$before-release Review this repository before I make it public.`
@@ -31,8 +37,9 @@ In a new Codex session, try `$before-release Review this repository before I mak
 To **uninstall**, move the installed copy into a temporary backup directory. The command prints its location. Save any personal changes separately. To **update**, uninstall first and repeat the install step from the new checkout.
 
 ```sh
-installed="${CODEX_HOME:-$HOME/.codex}/skills/before-release"
-backup=$(mktemp -d) && mv "$installed" "$backup/" && echo "$backup"
+installed="$HOME/.agents/skills/before-release"
+test -d "$installed" || installed="${CODEX_HOME:-$HOME/.codex}/skills/before-release"
+test -d "$installed" && backup=$(mktemp -d) && mv "$installed" "$backup/" && echo "$backup"
 ```
 
 ## Standalone use
@@ -51,6 +58,7 @@ python3 -I "$audit" --artifact /path/to/Product.dmg --mount-dmg
 - **Privacy** — `audit.py` covers Git history, staged content, unignored working files or a specified artifact. Optionally pass `--gitleaks /absolute/path/to/gitleaks` with a trusted external Gitleaks v8 binary for repository scans. Only the outcome is reported. No automatic installation.
 - **Readiness** — `readiness.py` checks README, license, contribution policy, security, conduct, ignore rules, editor settings, CI, dependency updates, tests and SemVer tags. It distinguishes indexed and untracked files. Changelog, version, simple local links and clutter receive separate checks. Missing optional indicators are informational. Exit 2 means incomplete.
 - **On demand** — Python, JavaScript / TypeScript, Go, Rust, C/C++, Ruby and Swift. Skip repository readiness for artifact-only requests.
+- **Limits** — Built-in checks flag common database URLs containing passwords, Bearer values and Basic authorization headers. The Gitleaks option checks Git history only. Images, videos and PDFs need visual review. No OCR is performed.
 
 The following exit codes apply to `audit.py`.
 
@@ -88,7 +96,7 @@ The script does not upload content. Assistants may receive tool output. Keep raw
 
 Run `python3 -I -B -m unittest discover -s tests`. Include a minimal synthetic regression test, environment and results with fixes. Follow the [security guide](SECURITY.md) for private reports. Distributed under [CC BY-SA 4.0](LICENSE).
 
-[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Upstream and changes](NOTICE.md)
+[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Upstream and changes](NOTICE.md) · [Coverage map](UPSTREAM.md)
 
 ## References
 

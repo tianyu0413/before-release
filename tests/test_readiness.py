@@ -55,6 +55,17 @@ class TestReadiness(unittest.TestCase):
                          "dependency-updates", "tests", "semver-tags"})
         self.assertEqual(set(checks.values()), {"indexed", "present"})
 
+    def test_upstream_alternate_markers(self):
+        for name in ("README.txt", "COPYING.md", "CONTRIBUTING.rst", ".github/SECURITY.md",
+                     ".github/CODE_OF_CONDUCT.md", ".github/workflows/test.yml",
+                     ".github/renovate.json5", "src/math.test.tsx"):
+            self.write(name)
+        self.git("add", ".")
+        checks = self.scan()["indicators"]
+        self.assertEqual({k for k, v in checks.items() if v == "indexed"},
+                         {"readme", "license", "contributing", "security", "code-of-conduct",
+                          "ci", "dependency-updates", "tests"})
+
     def test_version_and_tag(self):
         self.write("VERSION", "1.2.3")
         self.write("package.json", '{"version":"1.2.3"}')

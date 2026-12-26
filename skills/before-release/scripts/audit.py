@@ -17,28 +17,45 @@ from collections import Counter
 LIMIT = 128 * 1024**2
 TOTAL = 2 * 1024**3
 MAX_ITEMS = 100000
+WIDE_HINT = re.compile(rb"[ -~](?:\x00[ -~]){4}")
+WIDE_BLOCK = 8192
+WIDE_CONTEXT = 2048  # UTF-16 bytes on each side of the block.
 PATTERNS = {
     "home-path": rb"(?i)/(?:users|home)/[^/\x00\s\x22\x27]+|[a-z]:[\\/]+users[\\/]+|/private[/]var/|/var[/]folders/",
     "email": rb"(?i)(?<![a-z0-9_.+%-])[a-z0-9_.+%-]{1,128}@[a-z0-9.-]+\.[a-z]{2,}\b",
     "private-key": rb"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----",
     "token": rb"(?:gh[pousr]_|github_pat_|sk-(?:proj-)?|xox[baprs]-|AIza)[a-zA-Z0-9_-]{20,}|AKIA[A-Z0-9]{16}",
-    "credential-url": rb"(?i)https?://[^\s/@]{1,128}:[^\s/@]{1,256}@",
+    "credential-url": (
+        rb"(?i)\b(?:https?|postgres(?:ql)?|mysql|mariadb|mongodb|rediss?|mssql|oracle|amqps?)"
+        rb"(?:\+[a-z0-9_.-]{1,32})?://[^\s/:@]{0,128}:[^\s/@]{1,256}@"
+    ),
+    "authorization": (
+        rb"""(?i)\b(?:authorization["']?[ \t]*[:=][ \t]*["']?(?:basic|bearer)[ \t]+"""
+        rb"[a-z0-9._~+/-]{12,}|bearer[ \t]+[a-z0-9._~+/-]{16,})"
+    ),
     "secret-assignment": rb'''(?i)\b(?:password|api[_-]?key|access[_-]?token|client[_-]?secret)["']?\s*[:=]\s*["']?[A-Za-z0-9+/._=-]{12,}''',
 }
 RULES = {k: re.compile(v) for k, v in PATTERNS.items()}
 ALIAS = re.compile(rb"(?i)(?:[a-z0-9_.+-]+@users\.noreply\.github\.com|noreply@github\.com)")
 RISKY = re.compile(
-    r"(?i)^(?:\.env(?:\..*)?|\.netrc|\.npmrc|id_(?:rsa|dsa|ecdsa|ed25519)(?:\..*)?|credentials|"
+    r"(?i)^(?:\.env(?:\..*)?|\.netrc|\.npmrc|id_(?:rsa|dsa|ecdsa|ed25519).*|credentials|"
     r".*credentials.*\.(?:json|xml|ya?ml)|.*\.keystore|"
     r"settings\.local\.json|(?:handoff|session|session-notes)\.md|\.DS_Store|.*\.(?:p12|pfx|p8|pem|key|"
     r"mobileprovision|provisionprofile|keychain-db|jsonl|log|bundle|dSYM|xcuserstate))$")
+# Exempt only conventional template names. Always inspect the payload.
+TEMPLATE = re.compile(
+    r"(?i)(?:\.env\.(?:example|sample|template)|"
+    r".*credentials\.(?:example|sample|template)\.(?:json|xml|ya?ml))")
 ZIP_EXT = (".zip", ".ipa", ".jar", ".apk")
 ZIP_MAGIC = (b"PK\x03\x04", b"PK\x05\x06")
 MAX_ZIP_DEPTH = 2
 CONTEXT = {".claude", ".codex", ".cursor", ".gemini", "agents.md", "claude.md",
            "gemini.md", "planning", ".cursorrules", "memory.md"}
 ARCHIVES = (".gz", ".tar", ".xz", ".tgz", ".bz2", ".7z", ".rar", ".pkg", ".zst")
-IMAGES = (".png", ".jpeg", ".jpg", ".webp", ".heic", ".pdf", ".mov", ".mp4")
+VISUALS = (
+    ".png", ".apng", ".jpeg", ".jpg", ".gif", ".webp", ".avif", ".heic", ".heif",
+    ".tif", ".tiff", ".bmp", ".svg", ".pdf", ".mov", ".mp4", ".m4v", ".webm", ".mkv", ".avi",
+)
 
 
 class Audit:
@@ -65,36 +82,57 @@ class Audit:
         for part in re.split(r"[/\\]", name):
             if part.lower() in CONTEXT:
                 self.stats["agent-context-hints"] += 1
-            if part != ".env.example" and RISKY.fullmatch(part):
+            if RISKY.fullmatch(part) and not TEMPLATE.fullmatch(part):
                 self.report("sensitive-filename", loc)
                 break
-        if name.lower().endswith(IMAGES):
+        if name.lower().endswith(VISUALS):
             self.report("incomplete:visual-review", loc)
 
     @staticmethod
-    def matches(data):
-        data = data.replace(b"\\/", b"/")
+    def matches(data, start=0, stop=None):
+        if stop is None:
+            stop = len(data)
+        if rb"\/" in data:
+            # Keep the byte offsets in sync when unescaping JSON paths.
+            start -= data.count(rb"\/", 0, start)
+            stop -= data.count(rb"\/", 0, stop)
+            data = data.replace(rb"\/", b"/")
         return Counter({
             key: sum(1 for hit in rule.finditer(data)
-                     if key != "email" or not ALIAS.fullmatch(hit[0]))
+                     if start <= hit.start() < stop and
+                     (key != "email" or not ALIAS.fullmatch(hit[0])))
             for key, rule in RULES.items()
         })
 
+    def wide_matches(self, data):
+        hits = Counter()
+        for start in range(0, len(data), WIDE_BLOCK):
+            left = max(0, start - WIDE_CONTEXT)
+            window = data[left:start + WIDE_BLOCK + WIDE_CONTEXT]
+            if not WIDE_HINT.search(window):
+                continue
+            # For each low-byte alignment the same ASCII run can decode in
+            # both orders. Count it once, even when surrounded by binary data.
+            for shift in (0, 1):
+                text = window[shift:]
+                le = self.decode_matches(text, "utf-16-le", start - left)
+                be = self.decode_matches(b"\0" + text, "utf-16-be", start - left)
+                hits += le | be
+        return hits
+
+    def decode_matches(self, text, encoding, offset):
+        # Overlap on both sides to preserve whole tokens and word boundaries.
+        # Attribute a hit only to the block containing its first character.
+        end = offset + WIDE_BLOCK
+        prefix = text[:offset].decode(encoding, errors="replace").encode()
+        body = text[offset:end].decode(encoding, errors="replace").encode()
+        tail = text[end:].decode(encoding, errors="replace").encode()
+        return self.matches(prefix + body + tail, len(prefix), len(prefix) + len(body))
+
     def content(self, data, loc):
         hits = self.matches(data)
-        # ASCII runs can start at either byte alignment in embedded UTF-16.
-        # Check both interpretations and avoid counting the same string twice.
         if b"\0" in data:
-            end = 0
-            for anchor in re.finditer(rb"[ -~](?:\x00[ -~]){4}", data):
-                start = anchor.start()
-                if start < end:
-                    continue
-                end = min(start + 8192, len(data))
-                window = data[start:end]
-                le = window.decode("utf-16-le", errors="replace")
-                be = (b"\0" + window).decode("utf-16-be", errors="replace")
-                hits += self.matches(le.encode()) | self.matches(be.encode())
+            hits += self.wide_matches(data)
         for rule, n in hits.items():
             if n:
                 self.report(rule, loc, n)
@@ -113,12 +151,15 @@ class Audit:
         self.remaining -= size
         return True
 
-    def files(self, root, scope="artifact", dmg=False):
+    def files(self, root, scope="artifact", dmg=False, *, checkout=False):
         root = Path(root).absolute()
         def visit(path):
             name = str(path.relative_to(root)) if path != root else root.name
-            loc = scope if path == root and scope.startswith(("worktree", "untracked")) else self.label(scope, name)
-            self.name(name, loc)
+            if checkout and path == root:
+                loc = scope  # The checkout loop checked the entire relative path.
+            else:
+                loc = self.label(scope, name)
+                self.name(name, loc)
             try:
                 info = path.lstat()
                 if stat.S_ISLNK(info.st_mode):
@@ -314,14 +355,17 @@ class Audit:
                 scope = "untracked" if raw in others else "worktree"
                 loc = self.label(scope, name)
                 path = root / name
-                if raw in others and any(part.lower() in CONTEXT for part in Path(name).parts[:-1]):
-                    self.stats["agent-context-hints"] += 1
                 if path.parent.resolve() != path.parent or path.is_symlink():
+                    self.name(name, loc)
                     self.report("incomplete:worktree-link", loc)
-                elif path.is_file():
-                    self.files(path, loc)
-                elif not path.exists() and raw in tracked:
+                    continue
+                if raw in tracked and not path.exists():
+                    self.name(name, self.label("index", name))
                     self.stats["absent-from-worktree"] += 1
+                    continue
+                self.name(name, loc)
+                if path.is_file():
+                    self.files(path, loc, checkout=True)
                 else:
                     self.report("incomplete:worktree-entry", loc)
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):

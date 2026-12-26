@@ -1,23 +1,14 @@
-# JavaScript/TypeScript Release Practices
+# JavaScript and TypeScript releases
 
-Adapted for read-only review from [Trail of Bits](../../NOTICE.md).
+Adapted from [Trail of Bits](../../NOTICE.md).
 
-## Supported versions
+## Compatibility and metadata
 
-Compare engines, supported Node versions, package manager and CI matrix.
+- Compare `engines.node`, advertised Node LTS support, package manager, lockfile and clean CI installs. Check workspace package boundaries and registry overrides. Look for credentials in project configuration without printing values.
+- Verify package name, intended scope, repository, license, version, private flag and publishConfig in each package.json. Compare exports, entry points, module formats and declaration paths with the packed file list. Watch for missing generated files and source maps containing private source or paths.
 
-## Package metadata
+## Quality and delivery
 
-Review package name, intended scope, SPDX identifier, lockfile policy, exports, file allowlist and private flags. Inspect the packed file list for secrets and source maps.
-
-## Formatting, linting, and type checking
-
-Look for lint and type checking results independent of the bundler. Inspect lifecycle hooks without running them.
-
-## Documentation
-
-Verify examples and the public TypeScript surface, including declarations in the shipped package.
-
-## Publishing to npm
-
-Check registry, provenance, trusted publishing, dependency audit results and release permissions. Never run publishing commands during review.
+- Look for ESLint with Prettier, Biome or existing equivalents. Check independent type checking such as `tsc --noEmit` when bundling TypeScript. Verify documented imports against the installed package, including CommonJS and ESM where promised. Compare TypeDoc or equivalent API pages with shipped declarations.
+- Inspect lifecycle hooks and existing pack reports without running them. Look for npm audit or equivalent advisory results. Account separately for compressed tarballs that require another inspection tool.
+- Verify registry and ownership continuity, including an organization scope for team packages where appropriate. Review [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/), release permissions, distribution tags and provenance for the actual version. Check that a prerelease does not move the stable tag.

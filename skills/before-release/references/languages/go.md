@@ -1,23 +1,17 @@
-# Go Release Practices
+# Go releases
 
-Adapted for read-only review from [Trail of Bits](../../NOTICE.md).
+Adapted from [Trail of Bits](../../NOTICE.md).
 
-## Module setup
+## Module and API
 
-Verify the module path, major version suffix, minimum Go version and go.sum. Check replace directives for local paths.
+- Check the canonical module path in go.mod against documented imports, major-version suffixes and submodule directories. Match the Go directive and toolchain to CI. Review go.sum, vendoring policy, local replace directives and workspace assumptions that disappear for consumers.
+- Compare command entry points under `cmd/` and private packages under `internal/` with the [module layout](https://go.dev/doc/modules/layout). Identify any accidentally public packages. Review exported identifier comments, error contracts and runnable examples as consumers see them on pkg.go.dev.
 
-## Project layout
+## Quality
 
-Inspect command entry points and internal packages. Confirm intended public imports.
+Look for clean module tests across packages, race detector results on supported targets, gofmt, go vet and configured golangci-lint checks where used. Distinguish module advisories from reachable findings in govulncheck reports. Verify CGO and cross-compilation assumptions against actual builds.
 
-## Testing, formatting, and linting
+## Release
 
-Review test, formatting, vet, race and dependency results on supported platforms.
-
-## Documentation
-
-Check exported API comments and usage examples against the released module.
-
-## Publishing and releases
-
-Compare module versions and tags, including monorepo subdirectories. Review binary build paths, trimpath use, checksums and provenance.
+- [Module publishing](https://go.dev/doc/modules/publishing) can happen through a public tag alone. Check subdirectory tag prefixes and module versions before publication. Treat fetched versions as immutable. Recommend a new patch for corrections.
+- For binaries inspect GoReleaser or equivalent CI outputs, target pairs, build paths, trimpath use, embedded version information, checksums and provenance. Verify module and binary releases correspond to the intended source revision.

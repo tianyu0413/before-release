@@ -18,12 +18,18 @@
 
 ## 安装、更新与卸载
 
-需要 Python 3.9+。检查仓库还需要 Git，挂载 DMG 需要 macOS。内置扫描器只用 Python 标准库。从源码根目录执行以下命令，已有安装不会被覆盖。
+扫描脚本使用 Python 3.9+ 标准库。检查仓库还需要 Git，挂载 DMG 需要 macOS。
+
+解压源码或克隆仓库，进入包含 `skills/` 的根目录。以下命令安装到 [Codex 用户级目录](https://developers.openai.com/codex/skills/) `~/.agents/skills`。若已安装在 `$CODEX_HOME/skills`（默认 `~/.codex/skills`），请沿用已有副本或先卸载，避免重复安装。
 
 ```sh
-skills_dir="${CODEX_HOME:-$HOME/.codex}/skills"
-mkdir -p "$skills_dir"
-test ! -e "$skills_dir/before-release" && cp -R skills/before-release "$skills_dir/"
+skills_dir="$HOME/.agents/skills"
+legacy="${CODEX_HOME:-$HOME/.codex}/skills"
+if [ -e "$legacy/before-release" ] || [ -e "$skills_dir/before-release" ]; then
+  echo "Before Release is already installed."
+else
+  mkdir -p "$skills_dir" && cp -R skills/before-release "$skills_dir/"
+fi
 ```
 
 在新的 Codex 会话中输入 `$before-release 检查当前仓库是否适合开源`。
@@ -31,8 +37,9 @@ test ! -e "$skills_dir/before-release" && cp -R skills/before-release "$skills_d
 **卸载**时把已安装的目录移到临时备份目录，命令会打印备份位置。需要保留个人修改时，请先另行保存。**更新**时先卸载，再从新版本的源码根目录执行安装命令。
 
 ```sh
-installed="${CODEX_HOME:-$HOME/.codex}/skills/before-release"
-backup=$(mktemp -d) && mv "$installed" "$backup/" && echo "$backup"
+installed="$HOME/.agents/skills/before-release"
+test -d "$installed" || installed="${CODEX_HOME:-$HOME/.codex}/skills/before-release"
+test -d "$installed" && backup=$(mktemp -d) && mv "$installed" "$backup/" && echo "$backup"
 ```
 
 ## 在终端独立运行
@@ -51,6 +58,7 @@ python3 -I "$audit" --artifact /path/to/Product.dmg --mount-dmg
 - **隐私**　`audit.py` 检查 Git 历史、暂存区、未忽略的工作文件或指定附件。可选加上 `--gitleaks /absolute/path/to/gitleaks`，只使用仓库外可信的 Gitleaks v8。不会自动安装，报告仅记录是否运行和是否告警。
 - **开源准备**　`readiness.py` 检查 README、许可、贡献、安全政策、行为准则、忽略规则、编辑器配置、CI、依赖更新、测试和版本标签。另查更新日志、版本、本地链接和多余产物。区分 Git 索引与未跟踪文件，报告的内容以索引为准。缺少可选项不会阻断发布，退出码 2 表示检查不完整。
 - **按需检查**　支持 Python、JavaScript / TypeScript、Go、Rust、C/C++、Ruby、Swift。只审查安装包时可跳过仓库规范。
+- **检测边界**　内置规则可提示常见带密码的数据库连接串、Bearer 值和 Basic 认证头。Gitleaks 选项只检查 Git 历史。图片、视频及 PDF 仍需人工检查可见内容，脚本不会执行 OCR。
 
 以下退出码适用于 `audit.py`。
 
@@ -88,7 +96,7 @@ JSON 中的 `summary.matches` 是规则命中次数，`summary.gaps` 是自动�
 
 运行 `python3 -I -B -m unittest discover -s tests`。提交修复时请附上虚构数据构造的最小回归测试，说明测试环境与结果。敏感问题请按[安全反馈指南](SECURITY.md)私下报告。项目采用 [CC BY-SA 4.0](LICENSE)。
 
-[贡献指南](CONTRIBUTING.md) · [更新日志](CHANGELOG.md) · [上游与改动](NOTICE.md)
+[贡献指南](CONTRIBUTING.md) · [更新日志](CHANGELOG.md) · [上游与改动](NOTICE.md) · [上游功能对照](UPSTREAM.md)
 
 ## 设计参考
 

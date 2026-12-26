@@ -23,6 +23,7 @@ class TestAudit(unittest.TestCase):
         result = subprocess.run([sys.executable, "-I", SCRIPT, *args], cwd=self.root,
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, code, result.stderr + result.stdout[:300])
+        self.assertEqual(result.stderr, "")
         self.assertNotIn("fictional-user", result.stdout + result.stderr)
         self.assertNotIn(str(self.root), result.stdout + result.stderr)
         return json.loads(result.stdout)
@@ -39,6 +40,35 @@ class TestAudit(unittest.TestCase):
         self.assertEqual(self.audit(1, "--artifact", file)["counts"]["home-path"], 204)
         file.write_bytes(EMAIL.encode("utf-16le"))
         self.assertIn("email", self.audit(1, "--artifact", file)["counts"])
+
+    def test_upstream_sensitive_names(self):
+        names = (".env", ".env.local", "demo.pem", "demo.p12", "demo.pfx", "app.keystore",
+                 "id_rsa_backup", "id_ed25519-work", "id_ecdsa.pub", "ID_DSA2",
+                 "credentials.json", "old-credentials.xml", "credentials-dev.yml",
+                 "mycredentials.yaml", ".env.sample.local", "id_rsa.example")
+        for name in names:
+            (self.root / name).write_text("placeholder")
+        counts = self.audit(1, "--artifact", self.root)["counts"]
+        self.assertEqual(counts, {"sensitive-filename": len(names)})
+
+    def test_template_names_still_scan_content(self):
+        for name in (".env.example", ".env.sample", ".env.TEMPLATE", "credentials.example.json",
+                     "credentials.sample.yml", "app-credentials.template.yaml"):
+            (self.root / name).write_text("placeholder")
+        self.audit(0, "--artifact", self.root)
+        (self.root / ".env.sample").write_text(EMAIL)
+        (self.root / "docs.zip").write_bytes(self.archive("credentials.template.json", EMAIL))
+        self.assertEqual(self.audit(1, "--artifact", self.root)["counts"], {"email": 2})
+
+    def test_staged_filename_absent_from_worktree(self):
+        self.git("init", "-q")
+        f = self.root / "id_rsa"
+        f.write_text("placeholder")
+        self.git("add", "id_rsa")
+        f.unlink()
+        report = self.audit(1, "--repo", self.root)
+        self.assertEqual(report["counts"], {"sensitive-filename": 1})
+        self.assertTrue(report["samples"][0]["location"].startswith("index#"))
 
     def test_boundary(self):
         file = self.root / "demo"
@@ -59,6 +89,71 @@ class TestAudit(unittest.TestCase):
         for encoding in ("utf-16le", "utf-16be", "utf-16"):
             f.write_bytes(b"abc" + HOME.replace("fictional-user", "示例用户").encode(encoding))
             self.assertEqual(self.audit(1, "--artifact", f)["counts"]["home-path"], 1)
+
+    def test_utf16_split_paths_in_archives(self):
+        f = self.root / "output.zip"
+        # Move a single match across the old 8192-byte boundary in both byte orders.
+        for codec in ("utf-16le", "utf-16be"):
+            for prefix in (b"", b"abc"):
+                with self.subTest(codec=codec, offset=len(prefix)):
+                    with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
+                        for offset in (4000, 4090, 4094, 4096, 4102, 8190):
+                            z.writestr(str(offset), prefix + ("x" * offset + HOME).encode(codec))
+                    self.assertEqual(self.audit(1, "--artifact", f)["counts"], {"home-path": 6})
+
+    def test_utf16_mixed_binary_no_duplicate_overlap(self):
+        f = self.root / "mixed"
+        f.write_bytes(("z" * 4091 + HOME + EMAIL).encode("utf-16le") +
+                      b"\0\0" + (HOME + EMAIL).encode("utf-16be"))
+        self.assertEqual(self.audit(1, "--artifact", f)["counts"], {"home-path": 2, "email": 2})
+
+    def test_utf16_at_end_of_file(self):
+        f = self.root / "eof.zip"
+        with zipfile.ZipFile(f, "w") as z:
+            for codec in ("utf-16le", "utf-16be"):
+                for n in (0, 4094, 4096):
+                    value = "x" * n + " fictional-user" + "@" + "example.co"
+                    z.writestr(codec + str(n), value.encode(codec))
+        self.assertEqual(self.audit(1, "--artifact", f)["counts"], {"email": 6})
+
+    def test_database_credentials_in_package(self):
+        f = self.root / "config.zip"
+        schemes = ("postgresql", "postgres", "mysql", "mariadb", "mongodb", "mongodb+srv",
+                   "redis", "rediss", "mssql", "postgresql+asyncpg", "https")
+        with zipfile.ZipFile(f, "w") as z:
+            for scheme in schemes:
+                user = "" if scheme.startswith("redis") else "demo"
+                url = scheme + "://" + user + ":fictional-user%40demo" + "@localhost:1234/app"
+                z.writestr(scheme + ".txt", url)
+        self.assertEqual(self.audit(1, "--artifact", f)["counts"], {"credential-url": len(schemes)})
+
+    def test_authorization_values(self):
+        f = self.root / "headers"
+        token = "fictional-user" + ".demo_token-01"
+        f.write_text("Authorization: Bearer " + token + "\n" +
+                     json.dumps({"authorization": "bEaReR " + token}) + "\n" +
+                     "Authorization: Basic " + "a" * 20 + "==\n" +
+                     "Bearer " + token + "\n")
+        self.assertEqual(self.audit(1, "--artifact", f)["counts"], {"authorization": 4})
+        f.write_text("x" * 4084 + " Authorization: Bearer " + token, encoding="utf-16be")
+        self.assertEqual(self.audit(1, "--artifact", f)["counts"], {"authorization": 1})
+
+    def test_credential_placeholders(self):
+        f = self.root / "readme"
+        f.write_text("postgresql://demo@localhost/db\nredis://localhost:6379\n"
+                     "mysql://demo:@localhost/db\nhttps://example.org/help\n"
+                     "Authorization: Bearer ${TOKEN}\nBearer <access-token>\n"
+                     "Basic troubleshooting\nBearer authentication is optional.\n")
+        self.audit(0, "--artifact", f)
+
+    def test_media_formats_and_embedded_metadata(self):
+        f = self.root / "gallery.zip"
+        formats = ("GIF", "webm", "avif", "heif", "m4v", "tiff", "svg", "mkv", "apng")
+        with zipfile.ZipFile(f, "w") as z:
+            for ext in formats:
+                z.writestr("preview." + ext, EMAIL if ext == "GIF" else "demo")
+        counts = self.audit(2, "--artifact", f)["counts"]
+        self.assertEqual(counts, {"incomplete:visual-review": len(formats), "email": 1})
 
     @staticmethod
     def archive(name, data):
