@@ -1,20 +1,25 @@
 # Before Release
 
-[简体中文](README.md)
+[![Codex Skill](https://img.shields.io/badge/Codex-Skill-24292F)](skills/before-release/SKILL.md)
+![Local read-only scan](https://img.shields.io/badge/Local-Read--only-18765D)
+![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB)
+[![License CC BY-SA 4.0](https://img.shields.io/badge/License-CC_BY--SA_4.0-596582)](LICENSE)
 
-**Check the repository before opening it. Check the package before shipping it.** A reusable, read-only Codex skill.
+[简体中文](README.md) · **English**
 
-Invoke `$before-release` and specify what you intend to share.
+**A Codex Skill for pre-release privacy checks.**
 
-| Ask | Review |
-| --- | --- |
-| Can I make this repository public? | History, credentials, AI work logs, licensing, docs and tests |
-| Is my GitHub release ready? | Tags, versions, assets, checksums, push protection and open alerts |
-| Does this DMG expose my information? | Shipped files, local paths, signing, notarization and update metadata |
+Check Git history, source code, and release packages for secrets, personal email addresses, local paths, and AI session logs.
 
-The script scans locally. The assistant reviews context and distribution evidence, and marks inaccessible remote settings as unverified. The audit never creates tags, pushes code or publishes releases.
+Your username can end up in a compiled app even if it never appears in the source. Try this in Codex.
 
-Adapted from [open-sourcing 0.1.2](NOTICE.md) by Evan Sultanik and Trail of Bits under [CC BY-SA 4.0](LICENSE). This edition adds artifact privacy checks and removes automatic organization selection.
+```text
+$before-release Check only MyApp.dmg for my username and local file paths.
+```
+
+The read-only scanner runs locally and reports risks and gaps. The skill never edits files or publishes your project.
+
+Adapted from [open-sourcing 0.1.2](NOTICE.md) by Evan Sultanik and Trail of Bits under [CC BY-SA 4.0](LICENSE).
 
 ## Install, update and uninstall
 

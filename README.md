@@ -1,20 +1,25 @@
 # Before Release
 
-[English](README.en.md)
+[![Codex Skill](https://img.shields.io/badge/Codex-Skill-24292F)](skills/before-release/SKILL.md)
+![Local read-only scan](https://img.shields.io/badge/Local-Read--only-18765D)
+![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB)
+[![License CC BY-SA 4.0](https://img.shields.io/badge/License-CC_BY--SA_4.0-596582)](LICENSE)
 
-**开源前查仓库，发版前查安装包。** 一个跨项目使用的 Codex Skill，默认只读、在本地运行。
+**简体中文** · [English](README.en.md)
 
-在 Codex 中输入 `$before-release`，告诉它这次准备公开什么。只检查安装包时，不需要检查整个仓库。
+**一个专注于发布前隐私检查的 Codex Skill。**
 
-| 你可以这样问 | 重点检查 |
-| --- | --- |
-| 这个仓库可以公开了吗？ | 历史提交、凭据、AI 工作记录、许可证、文档与测试 |
-| 这个 GitHub Release 还缺什么？ | 标签、版本、附件、校验值、推送保护和未处理的告警 |
-| 这个 DMG 里有我的信息吗？ | 实际打包内容、本机路径、签名、公证和更新配置 |
+检查 Git 历史、源码和最终安装包，找出可能随项目公开的凭据、个人邮箱、本机路径和 AI 工作记录。
 
-脚本负责本地扫描，助手根据任务复核上下文和发布证据。访问不到的远端设置会列为未验证。检查不会自动创建标签、推送代码或发布应用。
+即使源码里没有你的用户名，编译后的应用也可能保留完整的本机路径。你可以让 Codex 直接检查安装包。
 
-改编自 Evan Sultanik 和 Trail of Bits 的 [open-sourcing 0.1.2](NOTICE.md)。本项目采用 [CC BY-SA 4.0](LICENSE)，保留上游的开源检查流程，增加安装包隐私扫描，移除自动组织识别。
+```text
+$before-release 只检查 MyApp.dmg，看看里面有没有我的用户名或本机路径。
+```
+
+扫描在本地以只读方式运行，报告会标明风险和未核验项。Skill 不会修改文件或发布项目。
+
+改编自 Evan Sultanik 和 Trail of Bits 的 [open-sourcing 0.1.2](NOTICE.md)，采用 [CC BY-SA 4.0](LICENSE)。
 
 ## 安装、更新与卸载
 
