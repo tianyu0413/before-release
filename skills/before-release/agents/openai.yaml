@@ -2,3 +2,6 @@ interface:
   display_name: "Before Release"
   short_description: "Check a repo or app before making it public"
   default_prompt: "Use $before-release to check what this release would expose and tell me what needs fixing before publication."
+
+policy:
+  allow_implicit_invocation: true

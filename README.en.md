@@ -21,6 +21,19 @@ The read-only scanner runs locally and reports risks and gaps. The skill never e
 
 Adapted from [open-sourcing 0.1.2](NOTICE.md) by Evan Sultanik and Trail of Bits under [CC BY-SA 4.0](LICENSE).
 
+## When does a review start?
+
+The skill reviews only when you ask. Use plain language or invoke `$before-release` directly.
+
+| Starts a review | Skips the review |
+| --- | --- |
+| Review these changes before committing. | Check the code logic before committing. |
+| Check the changes, then push if everything looks good. | Run the tests, then push. |
+| Is this repository ready to open source? | Make this repository public. |
+| Check the installer for personal information. | Build the DMG. |
+
+Asking only for a commit or push, declining a review, or discussing how the skill works won't start a scan.
+
 ## Install, update and uninstall
 
 The helpers use the Python 3.9+ standard library. Repository checks also require Git. Mounting a DMG requires macOS.
@@ -49,7 +62,7 @@ test -d "$installed" && backup=$(mktemp -d) && mv "$installed" "$backup/" && ech
 
 ## Which checks fit your project?
 
-Describe what you plan to share and who will receive it. Routine commits and pushes skip the full review by default.
+Pre-commit and pre-push reviews focus on the outgoing changes. For a release, describe what you plan to share and who will receive it.
 
 - **Source only** — Review exposed history, privacy, rights and first use. Local results for the current revision can suffice for a personal tool. Missing CI, dependency bots or automated releases alone do not affect the decision.
 - **Source and downloads** — Assess the source and each final download separately. Even a solo maintainer needs to check for embedded credentials, personal paths and any applicable signing or update requirements.
