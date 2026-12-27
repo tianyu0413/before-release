@@ -4,13 +4,13 @@ Adapted from [Trail of Bits](../../NOTICE.md).
 
 ## Portability
 
-- Compare the declared language standard with the minimum compiler and SDK versions. Check extensions on Clang, GCC and MSVC where supported. Inspect CI evidence from multiple toolchains when portability is advertised.
+- Compare the declared language standard with the minimum compiler and SDK versions. Check extensions on Clang, GCC and MSVC where supported. Inspect results from multiple toolchains when portability is advertised.
 - For CMake inspect presets, out-of-tree configuration, install targets, exported include paths and downstream package discovery. Keep working Make or other builds. Check a clean consumer build for absolute source paths, local libraries and undeclared flags.
 
 ## Quality and documentation
 
 - Look for unit tests such as GoogleTest integrated with CTest. Inspect AddressSanitizer and UndefinedBehaviorSanitizer results, separate ThreadSanitizer jobs for concurrency, and Valgrind leak checks where applicable. For parsers review existing fuzz test coverage and regression fixtures.
-- Check warning baselines such as `-Wall -Wextra`, project-specific warning exceptions, clang-format and clang-tidy in CI. Confirm public headers build in isolation. Compare Doxygen output and examples with installed headers.
+- Check warning baselines such as `-Wall -Wextra`, project-specific warning exceptions, clang-format and clang-tidy results. Confirm public headers build in isolation. Compare Doxygen output and examples with installed headers.
 
 ## Distribution
 

@@ -1,6 +1,6 @@
 # Release evidence
 
-Identify the intended commit, tag, audience and exact assets. Distinguish a dry run from an actual release.
+Identify the intended commit, tag, audience and exact assets. Distinguish a dry run from an actual release. For manual distribution follow local build records, checksums and handoff to the uploader. Review automation below only where used or required.
 
 - Compare version files, package manifests, changelog, release notes, target commit and build metadata. The helper compares root VERSION, package.json version and local v-prefixed SemVer tags on HEAD only. Check other version sources manually. A tag elsewhere in history is not evidence for this build.
 - Verify successful tests, build provenance and dependency advisories for the intended version. Inspect release automation for scoped permissions, explicit destinations and short-lived trusted publishing where supported. Treat all account details as owner decisions.

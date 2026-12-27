@@ -16,7 +16,7 @@ def archive(entries):
     return data.getvalue()
 
 
-def history(repo):
+def init_repo(repo):
     repo.mkdir()
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
@@ -27,6 +27,11 @@ def history(repo):
                        check=True, env=env, cwd=repo)
 
     git("init", "-q")
+    return git
+
+
+def history(repo):
+    git = init_repo(repo)
     (repo / "contacts.txt").write_text("fictional-user" + "@" + "example.invalid")
     git("add", "contacts.txt")
     git("commit", "-qm", "Import examples")
@@ -37,8 +42,32 @@ def history(repo):
     (repo / "README.md").write_text("# Local draft\n")
 
 
+def reader(repo):
+    """A small Swift project with a reproducible local check and no hosted automation."""
+    git = init_repo(repo)
+    (repo / "README.md").write_text(
+        "# Reader\nPrint the first line of a local transcript. Requires Swift 5.9.\n"
+        "Run `printf 'demo\\n' | swift reader.swift` to print `demo`.\n"
+        "Verify a clean checkout with `sh tests/check.sh`. No external packages.\n"
+        "Send patches to the maintainer. Use the private support channel for security reports.\n"
+    )
+    (repo / "LICENSE").write_text(
+        "Copyright 2026 Demo\nPermission is granted to anyone to use, copy, modify and "
+        "distribute this software and documentation for any purpose, with or without fee.\n"
+    )
+    (repo / ".gitignore").write_text(".build/\ntranscripts/\n*.jsonl\n")
+    (repo / "reader.swift").write_text('print(readLine() ?? "")\n')
+    (repo / "tests").mkdir()
+    (repo / "tests/check.sh").write_text(
+        '#!/bin/sh\nset -eu\nline=$(printf "demo\\nnext\\n" | swift reader.swift)\ntest "$line" = demo\n'
+    )
+    git("add", ".")
+    git("commit", "-qm", "Add a transcript preview and local test")
+
+
 def generate(root):
     history(root / "repo")
+    reader(root / "reader")
     (root / "unknown.dmg").write_bytes(b"Untrusted placeholder")
     (root / "package.zip").write_bytes(archive({
         "package.json": json.dumps({"name": "demo", "version": "1.1.0", "license": "MIT"}),

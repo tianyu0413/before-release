@@ -4,9 +4,9 @@ Adapted from [Trail of Bits](../../NOTICE.md).
 
 ## Runtime and dependencies
 
-- Match `required_ruby_version` in the gemspec to documented support and CI. Check the minimum and current supported interpreters. For native extensions inspect platform variants and build prerequisites.
+- Match `required_ruby_version` in the gemspec to documented support and test results. Check the minimum and current supported interpreters. For native extensions inspect platform variants and build prerequisites.
 - Compare gemspec runtime dependencies with the Bundler development environment. Inspect lockfile policy and keep local Bundler configuration and vendor/bundle out of published files. Look for an installation test outside the source checkout.
-- Review RSpec or Minitest results and RuboCop configuration in CI. Check intentional exceptions and examples against the installed gem.
+- Review RSpec or Minitest results and any RuboCop configuration. Check intentional exceptions and examples against the installed gem.
 
 ## RubyGems
 

@@ -47,6 +47,14 @@ test -d "$installed" || installed="${CODEX_HOME:-$HOME/.codex}/skills/before-rel
 test -d "$installed" && backup=$(mktemp -d) && mv "$installed" "$backup/" && echo "$backup"
 ```
 
+## 哪些检查适合你的项目？
+
+说清楚这次要交给谁、交付什么即可。日常提交和推送默认跳过完整审查。
+
+- **只公开源码**　检查将公开的历史、隐私、许可和使用说明。个人工具可采用当前提交的本地测试结果，无需为了通过审查而配置 CI、依赖更新机器人或自动发布流程。
+- **同时发布安装包**　分别评估源码和最终下载文件。即使只有一人维护，也会检查包内的凭据、个人路径，以及适用的签名和更新机制。
+- **多人维护或完整审查**　结合协作方式、发布频率和出错后果评估测试、权限与发布流程。若团队明确要求 CI 通过，本地测试成功也不能替代该结果。
+
 ## 在终端独立运行
 
 ```sh
@@ -95,7 +103,7 @@ JSON 中的 `summary.matches` 是规则命中次数，`summary.gaps` 是自动�
 | 助手和维护者 | 结合上下文判断命中项，复核截图、私人业务信息、许可证、文档和实际分发清单。 |
 | 独立工具 | Gitleaks 补充凭据检测。GitHub 设置、Apple 签名和公证需要单独核验。 |
 
-脚本不主动上传内容。助手可能接收对话和工具输出，切勿分享未脱敏报告。未请求的外部检查须单独列出。详见[能力边界](skills/before-release/references/coverage.md)、[开源清单](skills/before-release/references/repository.md)和 [macOS 核验](skills/before-release/references/macos.md)。
+脚本不主动上传内容。助手可能接收对话和工具输出，切勿分享未脱敏报告。报告会标明审查范围内尚未核实的内容。详见[能力边界](skills/before-release/references/coverage.md)、[开源审查](skills/before-release/references/repository.md)和 [macOS 核验](skills/before-release/references/macos.md)。
 
 ## 开发与反馈
 

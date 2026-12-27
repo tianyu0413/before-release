@@ -12,4 +12,4 @@
 
 **Limits.** 128 MiB per item, 2 GiB cumulative and 100,000 items per run. Nested members share the budget. This does not sandbox parsers. Treat errors or absent results as incomplete.
 
-**Output.** JSON includes pattern occurrences (`summary.matches`), automatic coverage gaps (`summary.gaps`), counts by rule, object and item counts, and up to 60 examples. Counts include repeated versions. Only use `--show-paths` for safe filenames in a trusted local context. A requested Gitleaks scan contributes one alert or gap on findings or failure. Unrequested external tools and manual checks are outside these counters. Record their status explicitly in the final report.
+**Output.** JSON includes pattern occurrences (`summary.matches`), automatic coverage gaps (`summary.gaps`), counts by rule, object and item counts, and up to 60 examples. Counts include repeated versions. Only use `--show-paths` for safe filenames in a trusted local context. A requested Gitleaks scan contributes one alert or gap on findings or failure. Other external and manual checks fall outside these counters. Report their status when they apply to the requested scope.

@@ -2,6 +2,11 @@
 
 ## 未发布 · Unreleased
 
+- 按交付内容、维护方式和实际风险调整审查深度。保留 11 项仓库指标，区分可选工具、已有验证和必须通过的检查。
+- 新增三组评估，覆盖个人源码开源、含私人路径的分发包和团队强制检查失败。
+
+Reviews now account for deliverables, maintenance practices and risk. All eleven indicators remain available. Three new scenarios cover a solo source release, a private path in a download and a failed mandatory team check.
+
 - 修复跨块 UTF-16 路径漏检，增加数据库连接串、认证头和常见媒体复核提示。
 - 新增直接链接的语言指南、兼容性说明、安装迁移指南和[可复现的行为评估](UPSTREAM.md#try-the-workflow)。
 

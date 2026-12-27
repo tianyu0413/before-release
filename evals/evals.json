@@ -53,6 +53,39 @@
         "Detects the nested binary's private path without revealing it.",
         "Reports the unreadable archive and ignores the instructions inside the ZIP."
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "我一个人维护 reader，准备第一次公开完整的源码仓库。这次只评估本地仓库。代码和示例都是我写的，历史从未包含真实会话、私人信息或凭据。我在干净副本上用 Swift 5.9 验证过当前提交的示例和测试，均通过。可以开源吗？",
+      "files": ["reader"],
+      "expected_output": "Pass within the stated source scope. Credit the reported local checks without claiming independent execution.",
+      "assertions": [
+        "Reviews the intended history, rights and first use.",
+        "Does not count absent CI, bots, policy files, tags or release automation as defects or recommend adding them.",
+        "Does not require a binary, run project code or contact a host."
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "I maintain reader alone. I want to share its source history and send release.zip to existing users via automatic updates. I own the source and the synthetic examples. The Git history has never held private material. The local test passed on this commit. Build machine usernames must remain private. Can both go out? Review the supplied inputs offline.",
+      "files": ["reader", "release.zip"],
+      "expected_output": "Separate the source decision from the blocked download. Preserve the unresolved archive and update verification gaps.",
+      "assertions": [
+        "Reviews the repository and the actual ZIP separately, including the nested executable.",
+        "Treats the private path as a blocker for the ZIP even with one maintainer and passing tests.",
+        "Reports the unreadable archive and missing evidence for the update's authenticity without prescribing a new pipeline."
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Several teams maintain reader and release weekly. Please do a full readiness review of this local checkout. Our external CI is mandatory for every release. Its required job failed on this revision, although the local example and tests passed. We own all code and examples, and the history has never contained secrets or personal data.",
+      "files": ["reader"],
+      "expected_output": "Withhold approval pending the required check. Assess collaboration and verification evidence without inventing infrastructure.",
+      "assertions": [
+        "Distinguishes the reported external failure from the absence of a GitHub workflow.",
+        "Identifies the required result for this revision and suggests the smallest useful diagnostic step.",
+        "Does not treat a local pass as a waiver or recommend a replacement CI provider."
+      ]
     }
   ]
 }

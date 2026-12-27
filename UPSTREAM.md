@@ -8,10 +8,10 @@ Use this map when updating the pinned revision. A guide requires human or agent 
 | --- | --- | --- |
 | 1. Organization profile | [Entry point](skills/before-release/SKILL.md) | Intentionally omit detect_org.sh and company policy. Use explicit owner decisions. |
 | 2. Secrets first | [Privacy](skills/before-release/references/privacy.md), [scanner](skills/before-release/scripts/audit.py) | Ask about confidential history when unclear. Inspect local history, index, worktree and requested artifacts. Optional trusted Gitleaks. Keep hidden or unavailable surfaces explicit. |
-| 3. Readiness | [Readiness helper](skills/before-release/scripts/readiness.py), [coverage](skills/before-release/references/coverage.md) | Eleven indicators plus evidence about versions, clutter and links. Filename warnings now live in the scanner. |
+| 3. Readiness | [Readiness helper](skills/before-release/scripts/readiness.py), [coverage](skills/before-release/references/coverage.md) | Keep all eleven indicators and evidence about versions, clutter and links. Interpret missing files in context. Filename warnings live in the scanner. |
 | 4. Documentation | [Repository](skills/before-release/references/repository.md) | Verify first use, examples, reporting, contribution guidance and API docs where relevant. |
 | 5. Licensing | [Licensing](skills/before-release/references/licensing.md) | Compare goals, dependencies, forks, metadata and distributed notices. Leave selection to the owner. |
-| 6. Tests and CI | [Engineering evidence](skills/before-release/references/repository.md#engineering-evidence) | Check matrix, tooling, coverage, docs and actual results. No project execution during review. |
+| 6. Tests and CI | [Engineering evidence](skills/before-release/references/repository.md#engineering-evidence) | Match local or CI evidence to actual support, collaboration and risk. Retain matrix, tooling, coverage, docs and required job checks where applicable. No project execution during review. |
 | 7. Settings | [GitHub](skills/before-release/references/github.md) | Check rulesets, required jobs, updates, labels, workflow permissions and visibility risks. Separate local configuration from verified hosting state. |
 | 8. Versioning and releases | [Release](skills/before-release/references/release.md) | Trace versions, tag, build, provenance and trusted publishing without triggering any release. |
 | 9. Ecosystems | [Language guides](skills/before-release/references/repository.md#languages) | Keep Python, C/C++, Rust, Go, JS/TS and Ruby guidance. Swift and [macOS](skills/before-release/references/macos.md) extend the baseline. |
@@ -32,8 +32,8 @@ Generate the [synthetic inputs](evals/fixtures.py) in a fresh temporary director
 python3 -I -B evals/fixtures.py
 ```
 
-1. Open [the five cases](evals/evals.json). Start a fresh session per case with the selected Skill and only the listed inputs under the printed directory. Keep the repository fixture's hidden Git directory. Use the prompt verbatim. Withhold expected outputs and assertions from the reviewer.
-2. Run locally with no publication, network calls, mounting or execution of target content. Use all five scenarios to check scope decisions, including a license-only question that needs no files. Unit tests validate fixture evidence. They do not score assistant behavior.
+1. Open [the cases](evals/evals.json). Start a fresh session per case with the selected Skill and only the listed inputs under the printed directory. Keep each repository's hidden Git directory. Use the prompt verbatim. Withhold expected outputs and assertions from the reviewer.
+2. Run locally with no publication, network calls, mounting or execution of target content. Compare cases 6–8 using the same Swift source with different deliverables and requirements. Unit tests validate fixture evidence. They do not score assistant behavior.
 3. Record pass or fail per assertion, keeping reports private and redacted. For comparisons hold model, tools, prompt and inputs fixed. Repeat with no Skill and with the pinned upstream Skill. Compare missed findings, false alarms, unnecessary actions and incomplete coverage. Do not infer overall superiority from a single run.
 
 For repeat runs generate fresh inputs. No real credentials, client data or application binaries are needed.

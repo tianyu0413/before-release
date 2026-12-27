@@ -4,7 +4,7 @@ Adapted from [Trail of Bits](../../NOTICE.md).
 
 ## Compatibility and metadata
 
-- Compare `engines.node`, advertised Node LTS support, package manager, lockfile and clean CI installs. Check workspace package boundaries and registry overrides. Look for credentials in project configuration without printing values.
+- Compare `engines.node`, advertised Node LTS support, package manager, lockfile and clean installs. Check workspace package boundaries and registry overrides. Look for credentials in project configuration without printing values.
 - Verify package name, intended scope, repository, license, version, private flag and publishConfig in each package.json. Compare exports, entry points, module formats and declaration paths with the packed file list. Watch for missing generated files and source maps containing private source or paths.
 
 ## Quality and delivery

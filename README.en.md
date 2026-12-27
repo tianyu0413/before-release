@@ -47,6 +47,14 @@ test -d "$installed" || installed="${CODEX_HOME:-$HOME/.codex}/skills/before-rel
 test -d "$installed" && backup=$(mktemp -d) && mv "$installed" "$backup/" && echo "$backup"
 ```
 
+## Which checks fit your project?
+
+Describe what you plan to share and who will receive it. Routine commits and pushes skip the full review by default.
+
+- **Source only** — Review exposed history, privacy, rights and first use. Local results for the current revision can suffice for a personal tool. Missing CI, dependency bots or automated releases alone do not affect the decision.
+- **Source and downloads** — Assess the source and each final download separately. Even a solo maintainer needs to check for embedded credentials, personal paths and any applicable signing or update requirements.
+- **Shared maintenance or full review** — Review tests, permissions and release procedures in light of collaboration, release frequency and the impact of failures. Investigate failed mandatory CI even when local tests pass.
+
 ## Standalone use
 
 ```sh
@@ -95,7 +103,7 @@ A fictional assistant report follows.
 | Assistant and maintainer | Context, screenshots, private business information, licensing, documentation and actual distribution inventory. |
 | Independent tools | Gitleaks supplements credential detection. GitHub settings, Apple signatures and notarization require separate checks. |
 
-The script does not upload content. Assistants may receive tool output. Keep raw reports private. Report external checks not requested from the script separately. See [limits](skills/before-release/references/coverage.md), [repository review](skills/before-release/references/repository.md) and [macOS checks](skills/before-release/references/macos.md).
+The script does not upload content. Assistants may receive tool output. Keep raw reports private. Reports identify unverified checks within scope. See [limits](skills/before-release/references/coverage.md), [repository review](skills/before-release/references/repository.md) and [macOS checks](skills/before-release/references/macos.md).
 
 ## Contributing
 
